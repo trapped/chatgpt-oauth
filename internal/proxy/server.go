@@ -34,6 +34,7 @@ type Server struct {
 	Token          string
 	Client         *http.Client
 	MaxBody        int64
+	decisionsURL   string
 	clientOnce     sync.Once
 	upstreamClient *http.Client
 	largeBodyOnce  sync.Once
@@ -63,6 +64,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			models = append(models, map[string]any{"id": m, "object": "model", "created": 0, "owned_by": "chatgpt"})
 		}
 		writeJSON(w, 200, map[string]any{"object": "list", "data": models})
+		return
+	}
+	if r.Method == http.MethodPost && r.URL.EscapedPath() == "/v1/decisions" {
+		s.serveDecisions(w, r)
 		return
 	}
 	chat := r.URL.Path == "/v1/chat/completions"
